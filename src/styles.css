@@ -240,14 +240,10 @@ a.card:hover, button.card:hover {
 
 .chips {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
   padding: 2px 0 10px;
-  scrollbar-width: none;
-}
-
-.chips::-webkit-scrollbar {
-  display: none;
 }
 
 .chip {
@@ -259,6 +255,10 @@ a.card:hover, button.card:hover {
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--brass);
 }
 
 .chip.on {
@@ -397,6 +397,154 @@ pre.reply {
   font: 13.5px/1.55 'Source Sans 3', sans-serif;
   overflow-x: auto;
   max-width: 100%;
+}
+
+/* Case Details & Document Reader */
+.case-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.case-reader-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0 10px;
+}
+
+.case-reader-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.case-btn-toggle {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  color: var(--ink-soft);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  line-height: 1.4;
+}
+
+.case-btn-toggle:hover {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+.case-btn-toggle.active {
+  background: var(--ink);
+  color: var(--parchment);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+
+.btn-group {
+  display: inline-flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.btn-group .case-btn-toggle {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.btn-group .case-btn-toggle:first-child {
+  border-radius: 4px 0 0 4px;
+  margin-left: 0;
+}
+
+.btn-group .case-btn-toggle:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.case-reader-card {
+  background: var(--paper);
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 4px rgba(22, 36, 59, 0.03);
+  transition: all 0.15s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  .case-reader-card {
+    padding: 28px 36px;
+  }
+}
+
+.case-body-formatted {
+  color: var(--ink);
+  line-height: 1.7;
+}
+
+.case-body-formatted.font-sm {
+  font-size: 13.5px;
+}
+
+.case-body-formatted.font-md {
+  font-size: 15px;
+}
+
+.case-body-formatted.font-lg {
+  font-size: 17px;
+}
+
+.case-heading-line {
+  font-weight: 700;
+  color: var(--ink);
+  margin: 14px 0 6px;
+  letter-spacing: 0.3px;
+  line-height: 1.4;
+}
+
+.case-heading-line.centered {
+  text-align: center;
+}
+
+.case-paragraph {
+  margin: 0 0 14px;
+  text-align: left;
+  word-break: break-word;
+}
+
+.case-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.case-raw-pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-family: 'IBM Plex Mono', monospace;
+  line-height: 1.6;
+  overflow-x: auto;
+  color: var(--ink);
+}
+
+.case-raw-pre.font-sm {
+  font-size: 11.5px;
+}
+
+.case-raw-pre.font-md {
+  font-size: 13px;
+}
+
+.case-raw-pre.font-lg {
+  font-size: 15px;
 }
 
 /* Responsive Breakpoints */
