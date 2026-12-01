@@ -11,6 +11,9 @@ import Chat from "./pages/Chat.jsx";
 import { Forum, ForumAsk, ForumDetail } from "./pages/Forum.jsx";
 import Dispute from "./pages/Dispute.jsx";
 import Settings from "./pages/Settings.jsx";
+import Login from "./pages/Login.jsx";
+import SignUp from "./pages/SignUp.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
 import Forms from "./pages/Forms.jsx";
 import { ActsHome, ActStructure, ActSection } from "./pages/Acts.jsx";
 
@@ -40,6 +43,9 @@ export default function App() {
         <Route path="/forum/:id" element={<ForumDetail />} />
         <Route path="/dispute" element={<Dispute />} />
         <Route path="/settings" element={<Settings />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="*" element={<div className="page"><h2 className="display">Page not found</h2></div>} />
       </Routes>
       <nav className="nav"><div>

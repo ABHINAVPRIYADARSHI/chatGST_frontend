@@ -38,15 +38,56 @@ export const api = {
   put: (p, json) => request(p, { method: "PUT", json }),
   del: (p) => request(p, { method: "DELETE" }),
   upload: (p, form) => request(p, { method: "POST", form }),
+  async sendOtp(identifier, purpose = "register") {
+    return request("/auth/otp/send", { method: "POST", json: { identifier, purpose } });
+  },
+  async verifyOtp(identifier, purpose, code) {
+    return request("/auth/otp/verify", { method: "POST", json: { identifier, purpose, code } });
+  },
+  async registerWithOtp(identifier, password, verification_token, full_name = null) {
+    const data = await request("/auth/register", {
+      method: "POST",
+      json: { identifier, password, verification_token, full_name },
+    });
+    auth.set(data.access_token);
+    return data;
+  },
+  async loginWithPassword(identifier, password) {
+    const data = await request("/auth/login/password", {
+      method: "POST",
+      json: { identifier, password },
+    });
+    auth.set(data.access_token);
+    return data;
+  },
+  async loginWithOtp(identifier, code) {
+    const data = await request("/auth/login/otp", {
+      method: "POST",
+      json: { identifier, code },
+    });
+    auth.set(data.access_token);
+    return data;
+  },
+  async forgotPassword(identifier, verification_token, new_password) {
+    return request("/auth/forgot-password", {
+      method: "POST",
+      json: { identifier, verification_token, new_password },
+    });
+  },
+  async linkContact(identifier, verification_token) {
+    return request("/auth/me/link-contact", {
+      method: "POST",
+      json: { identifier, verification_token },
+    });
+  },
   async login(email, password) {
+    return this.loginWithPassword(email, password);
+  },
+  async register(email, password) {
     const form = new URLSearchParams({ username: email, password });
     const res = await fetch(BASE + "/auth/login", { method: "POST", body: form });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new ApiError(res.status, data.detail || "Login failed");
-    auth.set(data.access_token);
-  },
-  async register(email, password) {
-    const data = await request("/auth/register", { method: "POST", json: { email, password } });
     auth.set(data.access_token);
   },
 };
