@@ -128,7 +128,7 @@ export default function Settings() {
                   onClick={() => {
                     auth.clear();
                     setMe(null);
-                    navigate("/login");
+                    navigate("/");
                   }}
                 >
                   <LogOut size={14} aria-hidden="true" />
