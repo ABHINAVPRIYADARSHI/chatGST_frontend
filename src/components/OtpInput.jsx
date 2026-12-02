@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 
 export function OtpInput({ length = 6, value = "", onChange, onComplete, onResend, resendCooldown = 60, disabled = false }) {
   const [digits, setDigits] = useState(() => {
@@ -79,7 +80,7 @@ export function OtpInput({ length = 6, value = "", onChange, onComplete, onResen
     }
   }
 
-  function triggerResend() {
+  function handleResend() {
     if (timeLeft > 0 || disabled) return;
     setTimeLeft(resendCooldown);
     onResend && onResend();
@@ -87,34 +88,45 @@ export function OtpInput({ length = 6, value = "", onChange, onComplete, onResen
 
   return (
     <div className="otp-container">
-      <div className="otp-boxes" onPaste={handlePaste}>
-        {digits.map((d, i) => (
-          <input
-            key={i}
-            ref={(el) => (inputsRef.current[i] = el)}
+      <div className="otp-boxes">
+        {digits.map((d, idx) => (
+          <motion.input
+            key={idx}
+            ref={(el) => (inputsRef.current[idx] = el)}
             type="text"
             inputMode="numeric"
+            autoComplete={idx === 0 ? "one-time-code" : "off"}
             maxLength={1}
             value={d}
             disabled={disabled}
-            onChange={(e) => handleChange(i, e)}
-            onKeyDown={(e) => handleKeyDown(i, e)}
+            onChange={(e) => handleChange(idx, e)}
+            onKeyDown={(e) => handleKeyDown(idx, e)}
+            onPaste={handlePaste}
             className="otp-digit-input"
-            autoFocus={i === 0}
+            aria-label={`Digit ${idx + 1} of ${length}`}
+            animate={d ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+            transition={{ duration: 0.16 }}
           />
         ))}
       </div>
-      <div className="otp-resend-row">
-        {timeLeft > 0 ? (
-          <span className="muted" style={{ fontSize: "13px" }}>
-            Resend code in <b>{Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, "0")}</b>
-          </span>
-        ) : (
-          <button type="button" className="chip" onClick={triggerResend} disabled={disabled}>
-            Resend OTP Code
-          </button>
-        )}
-      </div>
+      {onResend && (
+        <div className="otp-resend-row">
+          {timeLeft > 0 ? (
+            <span className="muted" style={{ fontSize: 13 }}>
+              Resend code in <strong className="mono">{timeLeft}s</strong>
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={disabled}
+              className="btn ghost sm"
+            >
+              Resend verification code
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

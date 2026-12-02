@@ -1,7 +1,10 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { AlertCircle, ArrowRight, ArrowUp, Bot, MessageSquare, Pencil, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { api, auth } from "../api.js";
 import { Chips, PagedList, RequireLogin, Screen, SearchBox } from "../components/Common.jsx";
+import { SkeletonList } from "../components/MotionPrimitives.jsx";
+import { renderMd } from "../utils/markdown.jsx";
 
 const CATEGORIES = [
   { key: "itc", label: "ITC" },
@@ -34,44 +37,6 @@ function relTime(iso) {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function renderInline(str, keyPrefix) {
-  const parts = str.split(/(\*\*[^*]+\*\*|_[^_]+_|`[^`]+`)/g);
-  return parts.map((p, i) => {
-    const k = `${keyPrefix}-${i}`;
-    if (p.startsWith("**") && p.endsWith("**") && p.length > 4) return <strong key={k}>{p.slice(2, -2)}</strong>;
-    if (p.startsWith("_") && p.endsWith("_") && p.length > 2) return <em key={k}>{p.slice(1, -1)}</em>;
-    if (p.startsWith("`") && p.endsWith("`") && p.length > 2) {
-      return <code key={k} className="mono" style={{ background: "var(--brass-bg)", padding: "1px 4px", borderRadius: 3, fontSize: "0.9em" }}>{p.slice(1, -1)}</code>;
-    }
-    return p;
-  });
-}
-
-function renderMd(text) {
-  if (!text) return null;
-  const segments = text.split(/(```[\s\S]*?```)/g);
-  return segments.map((seg, si) => {
-    if (seg.startsWith("```") && seg.endsWith("```")) {
-      const code = seg.slice(3, -3).replace(/^\w*\n/, "");
-      return (
-        <pre key={si} className="mono" style={{ background: "var(--parchment)", border: "1px solid var(--hair)", borderRadius: 6, padding: 10, overflowX: "auto", fontSize: 12.5 }}>
-          <code>{code}</code>
-        </pre>
-      );
-    }
-    return seg.split(/\n{2,}/).filter((b) => b.trim()).map((block, bi) => {
-      const lines = block.split("\n");
-      if (lines.every((l) => /^[-*]\s+/.test(l.trim()))) {
-        return <ul key={`${si}-${bi}`} style={{ margin: "6px 0", paddingLeft: 20 }}>{lines.map((l, li) => <li key={li}>{renderInline(l.trim().replace(/^[-*]\s+/, ""), `${si}-${bi}-${li}`)}</li>)}</ul>;
-      }
-      if (lines.every((l) => /^\d+\.\s+/.test(l.trim()))) {
-        return <ol key={`${si}-${bi}`} style={{ margin: "6px 0", paddingLeft: 20 }}>{lines.map((l, li) => <li key={li}>{renderInline(l.trim().replace(/^\d+\.\s+/, ""), `${si}-${bi}-${li}`)}</li>)}</ol>;
-      }
-      return <p key={`${si}-${bi}`} style={{ margin: "6px 0", lineHeight: 1.55 }}>{lines.map((l, li) => <span key={li}>{li > 0 && <br />}{renderInline(l, `${si}-${bi}-${li}`)}</span>)}</p>;
-    });
-  });
-}
-
 export function Forum() {
   const nav = useNavigate();
   const [category, setCategory] = useState("");
@@ -81,15 +46,23 @@ export function Forum() {
 
   return (
     <Screen title="Community" back="/">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-        <span className="muted">GST Q&A Forum</span>
-        <Link to="/chat" className="chip" style={{ fontWeight: 600 }}>Ask AI instead →</Link>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8, flexWrap: "wrap" }}>
+        <span className="muted">GST Q&amp;A Forum</span>
+        <Link to="/chat" className="chip" style={{ fontWeight: 600 }}>
+          <Sparkles size={14} style={{ color: "var(--brass)" }} aria-hidden="true" />
+          <span>Ask AI instead</span>
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
       </div>
       <SearchBox value={q} onChange={setQ} placeholder="Search forum questions…" />
       <Chips options={CATEGORIES} value={category} onChange={setCategory} />
-      <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-        <button className={`chip ${sort === "newest" ? "on" : ""}`} onClick={() => setSort("newest")}>Newest</button>
-        <button className={`chip ${sort === "top" ? "on" : ""}`} onClick={() => setSort("top")}>Top</button>
+      <div style={{ display: "flex", gap: 6, marginBottom: 14 }}>
+        <button type="button" className={`chip ${sort === "newest" ? "on" : ""}`} onClick={() => setSort("newest")}>
+          Newest
+        </button>
+        <button type="button" className={`chip ${sort === "top" ? "on" : ""}`} onClick={() => setSort("top")}>
+          Top
+        </button>
       </div>
       <PagedList
         path="/forum/questions"
@@ -99,13 +72,23 @@ export function Forum() {
         renderItem={(item) => (
           <Link key={item.id} to={`/forum/${item.id}`} className="card">
             <div className="title">{item.title}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
-              <span className="tag" style={{ marginLeft: 0 }}>{CAT_LABEL[item.category] || item.category}</span>
-              {(item.tags || []).map((t) => <span key={t} className="chip" style={{ padding: "1px 8px", fontSize: 11 }}>{t}</span>)}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 7 }}>
+              <span className="tag" style={{ marginLeft: 0 }}>
+                {CAT_LABEL[item.category] || item.category}
+              </span>
+              {(item.tags || []).map((t) => (
+                <span key={t} className="chip" style={{ minHeight: 24, padding: "1px 8px", fontSize: 11.5 }}>
+                  {t}
+                </span>
+              ))}
             </div>
-            <div className="muted" style={{ marginTop: 8, display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <span>▲ {item.vote_count}</span>
-              <span>{item.answer_count} answer{item.answer_count === 1 ? "" : "s"}</span>
+            <div className="muted" style={{ marginTop: 9, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <ArrowUp size={13} aria-hidden="true" /> {item.vote_count}
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                <MessageSquare size={13} aria-hidden="true" /> {item.answer_count} answer{item.answer_count === 1 ? "" : "s"}
+              </span>
               <span>{authorName(item.user)}</span>
               <span>{relTime(item.created_at)}</span>
             </div>
@@ -114,8 +97,14 @@ export function Forum() {
       />
       {isLoggedIn && (
         <div style={{ position: "sticky", bottom: 76, display: "flex", justifyContent: "flex-end", pointerEvents: "none", marginTop: 12 }}>
-          <button className="btn" style={{ pointerEvents: "auto", boxShadow: "0 4px 12px rgba(22,36,59,.2)" }} onClick={() => nav("/forum/ask")}>
-            + Post a question
+          <button
+            type="button"
+            className="btn"
+            style={{ pointerEvents: "auto", boxShadow: "var(--shadow-md)" }}
+            onClick={() => nav("/forum/ask")}
+          >
+            <Plus size={16} aria-hidden="true" />
+            <span>Post a question</span>
           </button>
         </div>
       )}
@@ -138,8 +127,13 @@ function ForumAskInner() {
     const b = body.trim();
     if (t.length < 10) return setError("Title must be at least 10 characters.");
     if (b.length < 20) return setError("Question details must be at least 20 characters.");
-    const tags = tagsRaw.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 3);
-    setBusy(true); setError(null);
+    const tags = tagsRaw
+      .split(",")
+      .map((x) => x.trim().toLowerCase())
+      .filter(Boolean)
+      .slice(0, 3);
+    setBusy(true);
+    setError(null);
     try {
       const res = await api.post("/forum/questions", { title: t, body: b, category, tags });
       nav(`/forum/${res.id}`);
@@ -150,26 +144,70 @@ function ForumAskInner() {
   }
 
   return (
-    <form onSubmit={submit} className="card">
-      {error && <div className="err">{error}</div>}
-      <label className="muted" style={{ display: "block", marginBottom: 4 }}>Title</label>
-      <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Summarize your GST question (min 10 chars)" minLength={10} maxLength={300} required />
-      <label className="muted" style={{ display: "block", marginBottom: 4 }}>Category</label>
-      <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-        {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+    <form onSubmit={submit} className="card reading-measure" style={{ padding: "18px 20px" }}>
+      {error && (
+        <div className="err" role="alert">
+          <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+      <label className="label" htmlFor="ask-title">Title</label>
+      <input
+        id="ask-title"
+        className="input"
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="Summarize your GST question (min 10 chars)"
+        minLength={10}
+        maxLength={300}
+        required
+      />
+      <label className="label" htmlFor="ask-cat">Category</label>
+      <select id="ask-cat" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+        {CATEGORIES.map((c) => (
+          <option key={c.key} value={c.key}>
+            {c.label}
+          </option>
+        ))}
       </select>
-      <label className="muted" style={{ display: "block", marginBottom: 4 }}>Tags (optional)</label>
-      <input className="input" value={tagsRaw} onChange={(e) => setTagsRaw(e.target.value)} placeholder="Up to 3 tags, comma-separated (e.g. gstr-3b, sec-16)" />
-      <label className="muted" style={{ display: "block", marginBottom: 4 }}>Details</label>
-      <textarea className="input" rows={8} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Describe the facts, section/rule, and what you need clarity on (min 20 chars)…" minLength={20} maxLength={10000} required />
-      <p className="muted" style={{ margin: "-4px 0 12px", fontSize: 12 }}>Supports **bold**, _italic_, `code`, and - lists.</p>
-      <button className="btn block" disabled={busy}>{busy ? "Posting…" : "Post Question"}</button>
+      <label className="label" htmlFor="ask-tags">Tags (optional)</label>
+      <input
+        id="ask-tags"
+        className="input"
+        value={tagsRaw}
+        onChange={(e) => setTagsRaw(e.target.value)}
+        placeholder="Up to 3 tags, comma-separated (e.g. gstr-3b, sec-16)"
+      />
+      <label className="label" htmlFor="ask-body">Details</label>
+      <textarea
+        id="ask-body"
+        className="input"
+        rows={8}
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        placeholder="Describe the facts, section/rule, and what you need clarity on (min 20 chars)…"
+        minLength={20}
+        maxLength={10000}
+        required
+      />
+      <p className="muted" style={{ margin: "-4px 0 14px", fontSize: 12 }}>
+        Supports **bold**, _italic_, `code`, and - lists.
+      </p>
+      <button type="submit" className="btn block" disabled={busy}>
+        {busy ? "Posting…" : "Post Question"}
+      </button>
     </form>
   );
 }
 
 export function ForumAsk() {
-  return <Screen title="Post a Question" back="/forum"><RequireLogin><ForumAskInner /></RequireLogin></Screen>;
+  return (
+    <Screen title="Post a Question" back="/forum">
+      <RequireLogin>
+        <ForumAskInner />
+      </RequireLogin>
+    </Screen>
+  );
 }
 
 function CommentThread({ answer, me, onAdded, onDeleted }) {
@@ -182,11 +220,13 @@ function CommentThread({ answer, me, onAdded, onDeleted }) {
     e.preventDefault();
     const body = text.trim();
     if (body.length < 2 || busy) return;
-    setBusy(true); setErr(null);
+    setBusy(true);
+    setErr(null);
     try {
       const c = await api.post(`/forum/answers/${answer.id}/comments`, { body });
       onAdded(answer.id, c);
-      setText(""); setOpen(false);
+      setText("");
+      setOpen(false);
     } catch (e2) {
       setErr(e2.message);
     }
@@ -203,37 +243,58 @@ function CommentThread({ answer, me, onAdded, onDeleted }) {
   }
 
   return (
-    <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--hair)", fontSize: 12, color: "var(--ink-soft)" }}>
+    <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--hair)", fontSize: 12.5, color: "var(--ink-soft)" }}>
       {(answer.comments || []).map((c) => (
-        <div key={c.id} style={{ padding: "4px 0", borderBottom: "1px dashed var(--hair)", display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <div
+          key={c.id}
+          style={{ padding: "5px 0", borderBottom: "1px dashed var(--hair)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+        >
           <span>
             {c.body} — <b>{authorName(c.user)}</b> · {relTime(c.created_at)}
           </span>
           {me && (me.id === c.user?.id || me.is_admin) && (
-            <button type="button" onClick={() => delComment(c.id)} title="Delete comment" style={{ background: "none", border: 0, cursor: "pointer", color: "var(--ag)", padding: "0 4px" }}>×</button>
+            <button
+              type="button"
+              onClick={() => delComment(c.id)}
+              title="Delete comment"
+              aria-label="Delete comment"
+              style={{ background: "none", border: 0, cursor: "pointer", color: "var(--ag)", padding: 4, display: "inline-flex" }}
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
           )}
         </div>
       ))}
-      {err && <div className="err" style={{ marginTop: 6, fontSize: 12 }}>{err}</div>}
-      <div style={{ marginTop: 6 }}>
+      {err && (
+        <div className="err" style={{ marginTop: 6, fontSize: 12 }}>
+          {err}
+        </div>
+      )}
+      <div style={{ marginTop: 8 }}>
         {!me ? (
           <span>Sign in to comment</span>
         ) : open ? (
           <form onSubmit={submit} style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input
               className="input"
-              style={{ marginBottom: 0, padding: "5px 8px", fontSize: 12 }}
+              style={{ marginBottom: 0, minHeight: 34, padding: "5px 10px", fontSize: 12.5 }}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              onBlur={() => { if (!text.trim()) setOpen(false); }}
+              onBlur={() => {
+                if (!text.trim()) setOpen(false);
+              }}
               placeholder="Write a comment (min 2 chars)…"
               maxLength={1000}
               autoFocus
             />
-            <button className="chip on" type="submit" disabled={busy || text.trim().length < 2}>Submit</button>
+            <button className="chip on" style={{ minHeight: 34 }} type="submit" disabled={busy || text.trim().length < 2}>
+              Submit
+            </button>
           </form>
         ) : (
-          <button type="button" className="chip" style={{ fontSize: 11.5, padding: "3px 9px" }} onClick={() => setOpen(true)}>Add a comment</button>
+          <button type="button" className="chip" style={{ minHeight: 30, fontSize: 12, padding: "3px 10px" }} onClick={() => setOpen(true)}>
+            Add a comment
+          </button>
         )}
       </div>
     </div>
@@ -262,9 +323,17 @@ export function ForumDetail() {
 
   function loadDetail() {
     setLoading(true);
-    api.get(`/forum/questions/${id}`)
-      .then((data) => { setQ(data); setError(null); setLoading(false); })
-      .catch((e) => { setError(e.message); setLoading(false); });
+    api
+      .get(`/forum/questions/${id}`)
+      .then((data) => {
+        setQ(data);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((e) => {
+        setError(e.message);
+        setLoading(false);
+      });
   }
 
   useEffect(() => {
@@ -278,7 +347,9 @@ export function ForumDetail() {
     try {
       const r = await api.post(`/forum/questions/${q.id}/vote`);
       setQ((prev) => ({ ...prev, vote_count: r.vote_count, my_vote: r.voted }));
-    } catch (e) { setActionErr(e.message); }
+    } catch (e) {
+      setActionErr(e.message);
+    }
   }
 
   async function toggleAnswerVote(aid) {
@@ -289,7 +360,9 @@ export function ForumDetail() {
         ...prev,
         answers: prev.answers.map((a) => (a.id === aid ? { ...a, vote_count: r.vote_count, my_vote: r.voted } : a)),
       }));
-    } catch (e) { setActionErr(e.message); }
+    } catch (e) {
+      setActionErr(e.message);
+    }
   }
 
   async function saveQuestionEdit(e) {
@@ -298,14 +371,18 @@ export function ForumDetail() {
       const updated = await api.put(`/forum/questions/${q.id}`, { title: editQTitle, body: editQBody });
       setQ(updated);
       setEditingQ(false);
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
   }
 
   async function deleteQuestion() {
     try {
       await api.del(`/forum/questions/${q.id}`);
       nav("/forum");
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
   }
 
   async function saveAnswerEdit(e, aid) {
@@ -317,7 +394,9 @@ export function ForumDetail() {
         answers: prev.answers.map((a) => (a.id === aid ? { ...updated, my_vote: a.my_vote } : a)),
       }));
       setEditingAId(null);
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
   }
 
   async function deleteAnswer(aid) {
@@ -328,28 +407,36 @@ export function ForumDetail() {
         answer_count: Math.max(0, prev.answer_count - 1),
         answers: prev.answers.filter((a) => a.id !== aid),
       }));
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
   }
 
   async function postAnswer(e) {
     e.preventDefault();
     if (ansText.trim().length < 10 || ansBusy) return;
-    setAnsBusy(true); setActionErr(null);
+    setAnsBusy(true);
+    setActionErr(null);
     try {
       await api.post(`/forum/questions/${q.id}/answers`, { body: ansText.trim() });
       setAnsText("");
       loadDetail();
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
     setAnsBusy(false);
   }
 
   async function triggerAiAnswer() {
     if (aiBusy) return;
-    setAiBusy(true); setActionErr(null);
+    setAiBusy(true);
+    setActionErr(null);
     try {
       await api.post(`/forum/questions/${q.id}/ai-answer`);
       loadDetail();
-    } catch (err) { setActionErr(err.message); }
+    } catch (err) {
+      setActionErr(err.message);
+    }
     setAiBusy(false);
   }
 
@@ -369,122 +456,179 @@ export function ForumDetail() {
 
   return (
     <Screen title="Discussion" back="/forum">
-      {loading && !q && <p className="muted">Loading…</p>}
-      {error && <div className="err">{error}</div>}
-      {actionErr && <div className="err">{actionErr}</div>}
-      {q && (
-        <>
-          <div className="card">
-            {editingQ ? (
-              <form onSubmit={saveQuestionEdit}>
-                <input className="input" value={editQTitle} onChange={(e) => setEditQTitle(e.target.value)} minLength={10} maxLength={300} required />
-                <textarea className="input" rows={6} value={editQBody} onChange={(e) => setEditQBody(e.target.value)} minLength={20} maxLength={10000} required />
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="btn" type="submit">Save</button>
-                  <button className="btn ghost" type="button" onClick={() => setEditingQ(false)}>Cancel</button>
-                </div>
-              </form>
-            ) : (
-              <>
-                <h2 className="display" style={{ margin: "0 0 8px", fontSize: 20, lineHeight: 1.3 }}>{q.title}</h2>
-                <div className="muted" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 10 }}>
-                  <span>{authorName(q.user)}</span>
-                  <span>· {relTime(q.created_at)}</span>
-                  <span className="tag" style={{ marginLeft: 0 }}>{CAT_LABEL[q.category] || q.category}</span>
-                  {(q.tags || []).map((t) => <span key={t} className="chip" style={{ padding: "1px 8px", fontSize: 11 }}>{t}</span>)}
-                </div>
-                <div>{renderMd(q.body)}</div>
-                <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
-                  <button
-                    type="button"
-                    className={q.my_vote ? "btn" : "btn ghost"}
-                    style={{ padding: "6px 12px", fontSize: 13 }}
-                    disabled={!me}
-                    title={me ? "Upvote question" : "Sign in to vote"}
-                    onClick={toggleQuestionVote}
-                  >
-                    ▲ Upvote ({q.vote_count})
-                  </button>
-                  {me && me.id === q.user?.id && (
-                    <button type="button" className="chip" onClick={() => { setEditQTitle(q.title); setEditQBody(q.body); setEditingQ(true); }}>Edit</button>
-                  )}
-                  {me && (me.id === q.user?.id || me.is_admin) && (
-                    <button type="button" className="chip" style={{ color: "var(--ag)" }} onClick={deleteQuestion}>Delete</button>
-                  )}
-                </div>
-              </>
-            )}
+      <div className="reading-measure">
+        {loading && !q && <SkeletonList count={3} />}
+        {error && (
+          <div className="err" role="alert">
+            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <span>{error}</span>
           </div>
-
-          <div className="sec">{q.answers.length} Answer{q.answers.length === 1 ? "" : "s"}</div>
-          {q.answers.length === 0 && <p className="muted">No answers yet. Share what you know or try an AI answer below.</p>}
-          {q.answers.map((a) => (
-            <div key={a.id} className="card">
-              {editingAId === a.id ? (
-                <form onSubmit={(e) => saveAnswerEdit(e, a.id)}>
-                  <textarea className="input" rows={5} value={editABody} onChange={(e) => setEditABody(e.target.value)} minLength={10} maxLength={10000} required />
+        )}
+        {actionErr && (
+          <div className="err" role="alert">
+            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <span>{actionErr}</span>
+          </div>
+        )}
+        {q && (
+          <>
+            <div className="card" style={{ padding: "18px 20px" }}>
+              {editingQ ? (
+                <form onSubmit={saveQuestionEdit}>
+                  <input className="input" value={editQTitle} onChange={(e) => setEditQTitle(e.target.value)} minLength={10} maxLength={300} required />
+                  <textarea className="input" rows={6} value={editQBody} onChange={(e) => setEditQBody(e.target.value)} minLength={20} maxLength={10000} required />
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button className="btn" type="submit">Save</button>
-                    <button className="btn ghost" type="button" onClick={() => setEditingAId(null)}>Cancel</button>
+                    <button className="btn sm" type="submit">Save</button>
+                    <button className="btn ghost sm" type="button" onClick={() => setEditingQ(false)}>Cancel</button>
                   </div>
                 </form>
               ) : (
                 <>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                    <span className="muted">
-                      <b>{authorName(a.user, a.is_ai)}</b> · {relTime(a.created_at)}
-                      {a.is_ai && <span className="tag">AI Answer</span>}
+                  <h2 className="display" style={{ margin: "0 0 8px", fontSize: 21, lineHeight: 1.3 }}>
+                    {q.title}
+                  </h2>
+                  <div className="muted" style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginBottom: 12 }}>
+                    <span>{authorName(q.user)}</span>
+                    <span>· {relTime(q.created_at)}</span>
+                    <span className="tag" style={{ marginLeft: 0 }}>
+                      {CAT_LABEL[q.category] || q.category}
                     </span>
+                    {(q.tags || []).map((t) => (
+                      <span key={t} className="chip" style={{ minHeight: 24, padding: "1px 8px", fontSize: 11.5 }}>
+                        {t}
+                      </span>
+                    ))}
                   </div>
-                  <div>{renderMd(a.body)}</div>
-                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, flexWrap: "wrap" }}>
+                  <div>{renderMd(q.body)}</div>
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 14, flexWrap: "wrap" }}>
                     <button
                       type="button"
-                      className={a.my_vote ? "btn" : "btn ghost"}
-                      style={{ padding: "5px 10px", fontSize: 12.5 }}
+                      className={q.my_vote ? "btn sm" : "btn ghost sm"}
                       disabled={!me}
-                      title={me ? "Upvote answer" : "Sign in to vote"}
-                      onClick={() => toggleAnswerVote(a.id)}
+                      title={me ? "Upvote question" : "Sign in to vote"}
+                      onClick={toggleQuestionVote}
                     >
-                      ▲ {a.vote_count}
+                      <ArrowUp size={14} aria-hidden="true" />
+                      <span>Upvote ({q.vote_count})</span>
                     </button>
-                    {me && !a.is_ai && me.id === a.user?.id && (
-                      <button type="button" className="chip" onClick={() => { setEditingAId(a.id); setEditABody(a.body); }}>Edit</button>
+                    {me && me.id === q.user?.id && (
+                      <button
+                        type="button"
+                        className="chip"
+                        onClick={() => {
+                          setEditQTitle(q.title);
+                          setEditQBody(q.body);
+                          setEditingQ(true);
+                        }}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
+                        <span>Edit</span>
+                      </button>
                     )}
-                    {me && (me.id === a.user?.id || me.is_admin) && (
-                      <button type="button" className="chip" style={{ color: "var(--ag)" }} onClick={() => deleteAnswer(a.id)}>Delete</button>
+                    {me && (me.id === q.user?.id || me.is_admin) && (
+                      <button type="button" className="chip" style={{ color: "var(--ag)" }} onClick={deleteQuestion}>
+                        <Trash2 size={13} aria-hidden="true" />
+                        <span>Delete</span>
+                      </button>
                     )}
                   </div>
-                  <CommentThread answer={a} me={me} onAdded={handleCommentAdded} onDeleted={handleCommentDeleted} />
                 </>
               )}
             </div>
-          ))}
 
-          <div className="sec">Your Answer</div>
-          <RequireLogin>
-            <form onSubmit={postAnswer} className="card">
-              <textarea
-                className="input"
-                rows={6}
-                value={ansText}
-                onChange={(e) => setAnsText(e.target.value)}
-                placeholder="Write your answer (min 10 chars). Supports **bold**, _italic_, `code`, and - lists."
-                minLength={10}
-                maxLength={10000}
-              />
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <button className="btn" type="submit" disabled={ansBusy || ansText.trim().length < 10}>
-                  {ansBusy ? "Posting…" : "Post Answer"}
-                </button>
-                <button className="btn ghost" type="button" disabled={aiBusy} onClick={triggerAiAnswer}>
-                  {aiBusy ? "Generating AI Answer…" : "Get AI Answer"}
-                </button>
+            <div className="sec">
+              {q.answers.length} Answer{q.answers.length === 1 ? "" : "s"}
+            </div>
+            {q.answers.length === 0 && (
+              <p className="muted">No answers yet. Share what you know or try an AI answer below.</p>
+            )}
+            {q.answers.map((a) => (
+              <div key={a.id} className="card" style={{ padding: "16px 18px" }}>
+                {editingAId === a.id ? (
+                  <form onSubmit={(e) => saveAnswerEdit(e, a.id)}>
+                    <textarea className="input" rows={5} value={editABody} onChange={(e) => setEditABody(e.target.value)} minLength={10} maxLength={10000} required />
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button className="btn sm" type="submit">Save</button>
+                      <button className="btn ghost sm" type="button" onClick={() => setEditingAId(null)}>Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                      <span className="muted" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <b>{authorName(a.user, a.is_ai)}</b> · {relTime(a.created_at)}
+                        {a.is_ai && (
+                          <span className="tag" style={{ marginLeft: 2 }}>
+                            <Bot size={11} aria-hidden="true" />
+                            <span>AI Answer</span>
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div>{renderMd(a.body)}</div>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className={a.my_vote ? "btn sm" : "btn ghost sm"}
+                        disabled={!me}
+                        title={me ? "Upvote answer" : "Sign in to vote"}
+                        onClick={() => toggleAnswerVote(a.id)}
+                      >
+                        <ArrowUp size={13} aria-hidden="true" />
+                        <span>{a.vote_count}</span>
+                      </button>
+                      {me && !a.is_ai && me.id === a.user?.id && (
+                        <button
+                          type="button"
+                          className="chip"
+                          onClick={() => {
+                            setEditingAId(a.id);
+                            setEditABody(a.body);
+                          }}
+                        >
+                          <Pencil size={13} aria-hidden="true" />
+                          <span>Edit</span>
+                        </button>
+                      )}
+                      {me && (me.id === a.user?.id || me.is_admin) && (
+                        <button type="button" className="chip" style={{ color: "var(--ag)" }} onClick={() => deleteAnswer(a.id)}>
+                          <Trash2 size={13} aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
+                      )}
+                    </div>
+                    <CommentThread answer={a} me={me} onAdded={handleCommentAdded} onDeleted={handleCommentDeleted} />
+                  </>
+                )}
               </div>
-            </form>
-          </RequireLogin>
-        </>
-      )}
+            ))}
+
+            <div className="sec">Your Answer</div>
+            <RequireLogin>
+              <form onSubmit={postAnswer} className="card">
+                <textarea
+                  className="input"
+                  rows={6}
+                  value={ansText}
+                  onChange={(e) => setAnsText(e.target.value)}
+                  placeholder="Write your answer (min 10 chars). Supports **bold**, _italic_, `code`, and - lists."
+                  minLength={10}
+                  maxLength={10000}
+                />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <button className="btn" type="submit" disabled={ansBusy || ansText.trim().length < 10}>
+                    {ansBusy ? "Posting…" : "Post Answer"}
+                  </button>
+                  <button className="btn ghost" type="button" disabled={aiBusy} onClick={triggerAiAnswer}>
+                    <Sparkles size={15} aria-hidden="true" />
+                    <span>{aiBusy ? "Generating AI Answer…" : "Get AI Answer"}</span>
+                  </button>
+                </div>
+              </form>
+            </RequireLogin>
+          </>
+        )}
+      </div>
     </Screen>
   );
 }

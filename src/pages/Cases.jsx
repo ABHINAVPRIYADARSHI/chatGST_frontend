@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ArrowRight, Building2, Gavel, Landmark, Scale, ShieldCheck } from "lucide-react";
 import { Chips, DispositionPill, PagedList, Screen, SearchBox, useApi } from "../components/Common.jsx";
 
 const COURTS = [
-  { key: "sc", label: "Supreme Court", sub: "Judgments" },
-  { key: "hc", label: "High Courts", sub: "Orders" },
-  { key: "gstat", label: "GSTAT", sub: "Judgments" },
-  { key: "aaar", label: "AAAR", sub: "Appellate Rulings" },
-  { key: "aar", label: "AAR", sub: "Advance Rulings" },
+  { key: "sc", label: "Supreme Court", sub: "Judgments", Icon: Landmark },
+  { key: "hc", label: "High Courts", sub: "Orders", Icon: Scale },
+  { key: "gstat", label: "GSTAT", sub: "Judgments", Icon: Gavel },
+  { key: "aaar", label: "AAAR", sub: "Appellate Rulings", Icon: ShieldCheck },
+  { key: "aar", label: "AAR", sub: "Advance Rulings", Icon: Building2 },
 ];
 
 const TITLES = {
@@ -36,7 +37,11 @@ export function CaseCard({ c }) {
       {c.date_text && <div className="date mono">{c.date_text}</div>}
       <div className="title">{c.title}</div>
       {c.court_line && <div className="court">{c.court_line}</div>}
-      {c.summary && <div className="desc">{c.summary.length > 320 ? c.summary.slice(0, 320) + "…" : c.summary}</div>}
+      {c.summary && (
+        <div className="desc">
+          {c.summary.length > 320 ? c.summary.slice(0, 320) + "…" : c.summary}
+        </div>
+      )}
       <DispositionPill c={c} />
     </Link>
   );
@@ -65,33 +70,38 @@ export default function Cases() {
   }));
 
   return (
-    <Screen title={court ? (TITLES[court] || "Case law") : "Case Laws"} back={court ? "/cases" : "/"}>
+    <Screen title={court ? TITLES[court] || "Case law" : "Case Laws"} back={court ? "/cases" : "/"}>
       {!court && (
-        <div className="grid" style={{ marginBottom: 18 }}>
-          {COURTS.map((c) => (
-            <Link key={c.key} to={`/cases/${c.key}`} className="tile">
-              <b className="display">{c.label}</b>
-              <small>
-                {counts[c.key] != null ? `${counts[c.key].toLocaleString("en-IN")} ${c.sub.toLowerCase()}` : c.sub}
-              </small>
+        <div className="grid" style={{ marginBottom: 20 }}>
+          {COURTS.map(({ key, label, sub, Icon }) => (
+            <Link key={key} to={`/cases/${key}`} className="tile">
+              <div className="tile-head">
+                <span className="tile-icon" aria-hidden="true">
+                  <Icon size={18} strokeWidth={2} />
+                </span>
+                <ArrowRight size={16} className="tile-arrow" aria-hidden="true" />
+              </div>
+              <div>
+                <b className="display">{label}</b>
+                <small>
+                  {counts[key] != null ? `${counts[key].toLocaleString("en-IN")} ${sub.toLowerCase()}` : sub}
+                </small>
+              </div>
             </Link>
           ))}
         </div>
       )}
 
-      {!court && <div className="sec">Search & Filter All Case Law</div>}
+      {!court && <div className="sec">Search &amp; Filter All Case Law</div>}
 
       <SearchBox onChange={setQ} placeholder="Search party, issue, citation…" />
 
       {court === "hc" && (
         <div style={{ marginBottom: 6 }}>
-          <div className="sec" style={{ margin: "10px 0 6px", fontSize: 11 }}>High Court Jurisdiction</div>
-          <Chips
-            options={hcOptions}
-            value={jurisdiction}
-            onChange={setJurisdiction}
-            allLabel="All High Courts"
-          />
+          <div className="sec" style={{ margin: "10px 0 6px", fontSize: 11 }}>
+            High Court Jurisdiction
+          </div>
+          <Chips options={hcOptions} value={jurisdiction} onChange={setJurisdiction} allLabel="All High Courts" />
         </div>
       )}
 
