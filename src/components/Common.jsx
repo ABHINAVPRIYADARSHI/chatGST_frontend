@@ -6,6 +6,15 @@ import { PageTransition, SkeletonList } from "./MotionPrimitives.jsx";
 
 export function Screen({ title, back, action, children }) {
   const nav = useNavigate();
+
+  useEffect(() => {
+    if (!title || title === "ChatGST") {
+      document.title = "ChatGST — GST law, cases and answers";
+    } else {
+      document.title = `${title} — ChatGST`;
+    }
+  }, [title]);
+
   return (
     <>
       <div className="topbar">

@@ -1,23 +1,30 @@
-import { NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, lazy, useEffect, useState } from "react";
+import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { MotionConfig, motion } from "motion/react";
 import { Home as HomeIcon, MessageSquareQuote, Newspaper, Scale, User } from "lucide-react";
 import Home from "./pages/Home.jsx";
-import Library from "./pages/Library.jsx";
-import Notifications from "./pages/Notifications.jsx";
-import Cases from "./pages/Cases.jsx";
-import CaseDetail from "./pages/CaseDetail.jsx";
-import Officers from "./pages/Officers.jsx";
-import Rates from "./pages/Rates.jsx";
-import News from "./pages/News.jsx";
-import Chat from "./pages/Chat.jsx";
-import { Forum, ForumAsk, ForumDetail } from "./pages/Forum.jsx";
-import Dispute from "./pages/Dispute.jsx";
-import Settings from "./pages/Settings.jsx";
-import Login from "./pages/Login.jsx";
-import SignUp from "./pages/SignUp.jsx";
-import ForgotPassword from "./pages/ForgotPassword.jsx";
-import Forms from "./pages/Forms.jsx";
-import { ActsHome, ActStructure, ActSection } from "./pages/Acts.jsx";
+import { Snackbar } from "./components/Snackbar.jsx";
+
+const Library = lazy(() => import("./pages/Library.jsx"));
+const Notifications = lazy(() => import("./pages/Notifications.jsx"));
+const Cases = lazy(() => import("./pages/Cases.jsx"));
+const CaseDetail = lazy(() => import("./pages/CaseDetail.jsx"));
+const Officers = lazy(() => import("./pages/Officers.jsx"));
+const Rates = lazy(() => import("./pages/Rates.jsx"));
+const News = lazy(() => import("./pages/News.jsx"));
+const Chat = lazy(() => import("./pages/Chat.jsx"));
+const Forum = lazy(() => import("./pages/Forum.jsx").then((m) => ({ default: m.Forum })));
+const ForumAsk = lazy(() => import("./pages/Forum.jsx").then((m) => ({ default: m.ForumAsk })));
+const ForumDetail = lazy(() => import("./pages/Forum.jsx").then((m) => ({ default: m.ForumDetail })));
+const Dispute = lazy(() => import("./pages/Dispute.jsx"));
+const Settings = lazy(() => import("./pages/Settings.jsx"));
+const Login = lazy(() => import("./pages/Login.jsx"));
+const SignUp = lazy(() => import("./pages/SignUp.jsx"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword.jsx"));
+const Forms = lazy(() => import("./pages/Forms.jsx"));
+const ActsHome = lazy(() => import("./pages/Acts.jsx").then((m) => ({ default: m.ActsHome })));
+const ActStructure = lazy(() => import("./pages/Acts.jsx").then((m) => ({ default: m.ActStructure })));
+const ActSection = lazy(() => import("./pages/Acts.jsx").then((m) => ({ default: m.ActSection })));
 
 const NAV = [
   { to: "/", label: "Home", Icon: HomeIcon },
@@ -28,7 +35,24 @@ const NAV = [
 ];
 
 export default function App() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const [sessionMessage, setSessionMessage] = useState(null);
+
+  useEffect(() => {
+    function handleSessionExpired() {
+      setSessionMessage({
+        message: "Your session has expired. Please sign in again.",
+        id: Date.now(),
+      });
+      if (!["/login", "/signup", "/forgot-password"].includes(pathname)) {
+        const redirect = encodeURIComponent(`${pathname}${search}`);
+        navigate(`/login?redirect=${redirect}`, { replace: true });
+      }
+    }
+    window.addEventListener("chatgst:session-expired", handleSessionExpired);
+    return () => window.removeEventListener("chatgst:session-expired", handleSessionExpired);
+  }, [pathname, search, navigate]);
 
   const isNavActive = (to) => {
     if (to === "/") return pathname === "/";
@@ -68,41 +92,51 @@ export default function App() {
           </div>
         </header>
 
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/acts" element={<ActsHome />} />
-          <Route path="/acts/:key" element={<ActStructure />} />
-          <Route path="/acts/:key/:num" element={<ActSection />} />
-          <Route path="/library/:kind" element={<Library />} />
-          <Route path="/notifications" element={<Notifications />} />
-          <Route path="/forms" element={<Forms />} />
-          <Route path="/acts/forms" element={<Forms />} />
-          <Route path="/cases/detail/:id" element={<CaseDetail />} />
-          <Route path="/cases" element={<Cases />} />
-          <Route path="/cases/:court" element={<Cases />} />
-          <Route path="/officers" element={<Officers />} />
-          <Route path="/rates" element={<Rates />} />
-          <Route path="/news" element={<News />} />
-          <Route path="/chat" element={<Chat />} />
-          <Route path="/forum" element={<Forum />} />
-          <Route path="/forum/ask" element={<ForumAsk />} />
-          <Route path="/forum/:id" element={<ForumDetail />} />
-          <Route path="/dispute" element={<Dispute />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<SignUp />} />
-          <Route path="/forgot-password" element={<ForgotPassword />} />
-          <Route
-            path="*"
-            element={
-              <div className="page">
-                <div className="page-inner">
-                  <h2 className="display">Page not found</h2>
-                </div>
+        <Suspense
+          fallback={
+            <div className="page">
+              <div className="page-inner">
+                <p className="muted">Loading…</p>
               </div>
-            }
-          />
-        </Routes>
+            </div>
+          }
+        >
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/acts" element={<ActsHome />} />
+            <Route path="/acts/:key" element={<ActStructure />} />
+            <Route path="/acts/:key/:num" element={<ActSection />} />
+            <Route path="/library/:kind" element={<Library />} />
+            <Route path="/notifications" element={<Notifications />} />
+            <Route path="/forms" element={<Forms />} />
+            <Route path="/acts/forms" element={<Forms />} />
+            <Route path="/cases/detail/:id" element={<CaseDetail />} />
+            <Route path="/cases" element={<Cases />} />
+            <Route path="/cases/:court" element={<Cases />} />
+            <Route path="/officers" element={<Officers />} />
+            <Route path="/rates" element={<Rates />} />
+            <Route path="/news" element={<News />} />
+            <Route path="/chat" element={<Chat />} />
+            <Route path="/forum" element={<Forum />} />
+            <Route path="/forum/ask" element={<ForumAsk />} />
+            <Route path="/forum/:id" element={<ForumDetail />} />
+            <Route path="/dispute" element={<Dispute />} />
+            <Route path="/settings" element={<Settings />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<SignUp />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route
+              path="*"
+              element={
+                <div className="page">
+                  <div className="page-inner">
+                    <h2 className="display">Page not found</h2>
+                  </div>
+                </div>
+              }
+            />
+          </Routes>
+        </Suspense>
 
         {/* Mobile Bottom Navigation (< 768px) */}
         <nav className="bottom-nav" aria-label="Primary">
@@ -126,6 +160,7 @@ export default function App() {
           </div>
         </nav>
       </div>
+      <Snackbar message={sessionMessage} onClose={() => setSessionMessage(null)} />
     </MotionConfig>
   );
 }

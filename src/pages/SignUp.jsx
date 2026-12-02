@@ -121,7 +121,7 @@ export default function SignUp() {
               </div>
 
               <div className="form-group">
-                <label className="label" htmlFor="signup-id">Email / Mobile Number</label>
+                <label className="label" htmlFor="signup-id">Mobile Number / Email </label>
                 <input
                   id="signup-id"
                   className="input"

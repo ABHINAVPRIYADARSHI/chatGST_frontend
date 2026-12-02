@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { api } from "../api.js";
 import { OtpInput } from "../components/OtpInput.jsx";
+import { Snackbar } from "../components/Snackbar.jsx";
 import { Screen } from "../components/Common.jsx";
+import { validateIdentifier } from "../utils/validation.js";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -16,20 +18,34 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [error, setError] = useState(null);
+  const [snackbar, setSnackbar] = useState(null);
   const [info, setInfo] = useState(null);
   const [busy, setBusy] = useState(false);
 
+  function showSnackbar(msg) {
+    setSnackbar({ message: msg, id: Date.now() });
+  }
+
   async function handlePasswordLogin(e) {
     e.preventDefault();
-    if (!identifier.trim() || !password) return;
+    setSnackbar(null);
+
+    const idErr = validateIdentifier(identifier);
+    if (idErr) {
+      showSnackbar(idErr);
+      return;
+    }
+    if (!password) {
+      showSnackbar("Please enter your password.");
+      return;
+    }
+
     setBusy(true);
-    setError(null);
     try {
       await api.loginWithPassword(identifier.trim(), password);
       navigate(redirectPath);
     } catch (err) {
-      setError(err.message);
+      showSnackbar(err.message);
     } finally {
       setBusy(false);
     }
@@ -37,19 +53,22 @@ export default function Login() {
 
   async function handleSendOtp(e) {
     if (e) e.preventDefault();
-    if (!identifier.trim()) {
-      setError("Please enter your email or mobile number.");
+    setSnackbar(null);
+
+    const idErr = validateIdentifier(identifier);
+    if (idErr) {
+      showSnackbar(idErr);
       return;
     }
+
     setBusy(true);
-    setError(null);
     setInfo(null);
     try {
       const res = await api.sendOtp(identifier.trim(), "login");
       setOtpSent(true);
       setInfo(res.message || "Verification code sent.");
     } catch (err) {
-      setError(err.message);
+      showSnackbar(err.message);
     } finally {
       setBusy(false);
     }
@@ -58,16 +77,16 @@ export default function Login() {
   async function handleVerifyOtp(codeToVerify) {
     const code = codeToVerify || otpCode;
     if (code.length !== 6) {
-      setError("Please enter the complete 6-digit code.");
+      showSnackbar("Please enter the complete 6-digit code.");
       return;
     }
     setBusy(true);
-    setError(null);
+    setSnackbar(null);
     try {
       await api.loginWithOtp(identifier.trim(), code);
       navigate(redirectPath);
     } catch (err) {
-      setError(err.message);
+      showSnackbar(err.message);
     } finally {
       setBusy(false);
     }
@@ -91,7 +110,7 @@ export default function Login() {
                 className={`auth-tab ${active ? "active" : ""}`}
                 onClick={() => {
                   setMode(tab.key);
-                  setError(null);
+                  setSnackbar(null);
                 }}
               >
                 {active && (
@@ -107,12 +126,6 @@ export default function Login() {
           })}
         </div>
 
-        {error && (
-          <div className="err" role="alert" style={{ marginBottom: 16 }}>
-            <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
         {info && (
           <div className="auth-info-banner" style={{ marginBottom: 16 }}>
             <CheckCircle2 size={16} style={{ flexShrink: 0 }} aria-hidden="true" />
@@ -125,6 +138,7 @@ export default function Login() {
             <motion.form
               key="password"
               onSubmit={handlePasswordLogin}
+              noValidate
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
@@ -242,6 +256,7 @@ export default function Login() {
           </p>
         </div>
       </div>
+      <Snackbar message={snackbar} onClose={() => setSnackbar(null)} />
     </Screen>
   );
 }

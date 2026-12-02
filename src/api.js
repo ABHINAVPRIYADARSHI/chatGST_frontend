@@ -25,7 +25,10 @@ async function request(path, { method = "GET", params, json, form, signal } = {}
   let data = null;
   try { data = await res.json(); } catch { /* non-JSON error body */ }
   if (!res.ok) {
-    if (res.status === 401) auth.clear();
+    if (res.status === 401 && t) {
+      auth.clear();
+      window.dispatchEvent(new CustomEvent("chatgst:session-expired"));
+    }
     const d = data?.detail;
     throw new ApiError(res.status, typeof d === "string" ? d : Array.isArray(d) ? d.map((x) => x.msg).join("; ") : `Request failed (${res.status})`);
   }
@@ -79,15 +82,5 @@ export const api = {
       method: "POST",
       json: { identifier, verification_token },
     });
-  },
-  async login(email, password) {
-    return this.loginWithPassword(email, password);
-  },
-  async register(email, password) {
-    const form = new URLSearchParams({ username: email, password });
-    const res = await fetch(BASE + "/auth/login", { method: "POST", body: form });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(res.status, data.detail || "Login failed");
-    auth.set(data.access_token);
   },
 };
