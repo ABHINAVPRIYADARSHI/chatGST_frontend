@@ -487,6 +487,20 @@ a.card:hover, button.card:hover {
   border-color: var(--mx-b);
 }
 
+.pill.unverified {
+  border-style: dashed;
+}
+
+.pill-auto {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.8;
+  padding-left: 6px;
+  border-left: 1px solid currentColor;
+}
+
 .tag {
   display: inline-flex;
   align-items: center;
@@ -1057,12 +1071,46 @@ pre.reply {
 .case-body-formatted {
   color: var(--ink);
   line-height: 1.72;
-  max-width: var(--max-w-reading);
 }
 
 .case-body-formatted.font-sm { font-size: 13.5px; }
 .case-body-formatted.font-md { font-size: 15.5px; }
 .case-body-formatted.font-lg { font-size: 17.5px; }
+
+.case-meta-line {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+  font-weight: 600;
+  margin: 4px 0;
+  letter-spacing: 0.2px;
+}
+
+.case-cause-title {
+  text-align: center;
+  margin: 18px auto 20px;
+  padding: 16px 20px;
+  background: var(--parchment);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+  border-radius: var(--radius-sm);
+}
+
+.case-cause-party {
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.45;
+  letter-spacing: 0.2px;
+}
+
+.case-cause-vs {
+  font-family: 'Fraunces', serif;
+  font-style: italic;
+  color: var(--brass);
+  font-weight: 600;
+  margin: 6px 0;
+  font-size: 0.95em;
+}
 
 .case-heading-line {
   font-weight: 700;

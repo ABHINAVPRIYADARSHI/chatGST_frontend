@@ -204,13 +204,19 @@ export function PagedList({ path, params, renderItem, empty = "Nothing found.", 
 }
 
 export function DispositionPill({ c }) {
-  if (!c.disposition_verified || c.disposition === "unknown") return null;
+  if (!c.disposition || c.disposition === "unknown") return null;
   const label = {
     favour: "In Favour of the Assessee",
     against: "Against the Assessee",
     mixed: "Mixed Outcome",
   }[c.disposition];
-  return <span className={`pill ${c.disposition}`}>{label}</span>;
+  if (!label) return null;
+  return (
+    <span className={`pill ${c.disposition}${c.disposition_verified ? "" : " unverified"}`}>
+      <span>{label}</span>
+      {!c.disposition_verified && <span className="pill-auto">Auto-detected</span>}
+    </span>
+  );
 }
 
 export function RequireLogin({ children }) {
