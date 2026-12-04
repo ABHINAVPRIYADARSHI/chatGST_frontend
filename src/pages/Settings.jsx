@@ -105,7 +105,7 @@ export default function Settings() {
               Sign in or create an account to access advanced GST queries, save dispute cases, and post in the forum.
             </p>
             <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-              <Link to="/login?redirect=/settings" className="btn" style={{ minWidth: 130 }}>
+              <Link to="/login?redirect=/" className="btn" style={{ minWidth: 130 }}>
                 Sign in
               </Link>
               <Link to="/signup?redirect=/settings" className="btn ghost" style={{ minWidth: 130 }}>
